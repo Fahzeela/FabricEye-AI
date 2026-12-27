@@ -17,5 +17,3 @@ Multi-Class Fabric Defect Detection Dataset
 Source:
 https://www.kaggle.com/datasets/ziya07/multi-class-fabric-defect-detection-dataset
 
-## Project Status
-Stage 0 - Project Setup
