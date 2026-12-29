@@ -1,6 +1,7 @@
 
 from pathlib import Path
 
+import joblib
 import numpy as np
 from PIL import Image
 
@@ -15,10 +16,11 @@ from sklearn.metrics import (
     confusion_matrix,
     ConfusionMatrixDisplay
 )
+
 import matplotlib.pyplot as plt
 
 
-# STEP 1: Locate the processed dataset
+# STEP 1: Locate the project and dataset
 
 PROJECT_DIR = Path(__file__).resolve().parents[2]
 
@@ -26,6 +28,10 @@ DATA_DIR = PROJECT_DIR / "data" / "processed"
 
 TRAIN_DIR = DATA_DIR / "train"
 VALIDATION_DIR = DATA_DIR / "validation"
+
+# Folder and file to save the trained model
+MODEL_DIR = PROJECT_DIR / "models"
+MODEL_PATH = MODEL_DIR / "fabriceye_hog_svm.joblib"
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 
@@ -121,26 +127,40 @@ model = make_pipeline(
     )
 )
 
+
 # STEP 7: Train the model
 
 print("\nTraining the SVM model...")
 
 model.fit(X_train, y_train)
 
-print("Training iterations:",
-      model.named_steps["linearsvc"].n_iter_)
+print(
+    "Training iterations:",
+    model.named_steps["linearsvc"].n_iter_
+)
 
 print("Training completed!")
 
 
-# STEP 8: Predict validation images
+# STEP 8: Save the trained model using Joblib
+
+print("\nSaving the trained model...")
+
+MODEL_DIR.mkdir(parents=True, exist_ok=True)
+
+joblib.dump(model, MODEL_PATH)
+
+print(f"Trained model saved successfully at: {MODEL_PATH}")
+
+
+# STEP 9: Predict validation images
 
 print("\nPredicting validation images...")
 
 predictions = model.predict(X_validation)
 
 
-# STEP 9: Evaluate model performance
+# STEP 10: Evaluate model performance
 
 accuracy = accuracy_score(y_validation, predictions)
 
@@ -160,8 +180,8 @@ print(
     )
 )
 
-print("\nBaseline experiment completed!")
-# STEP 10: Create confusion matrix
+
+# STEP 11: Create confusion matrix
 
 class_names = sorted(set(y_validation))
 
@@ -196,3 +216,4 @@ plt.savefig(
 plt.show()
 
 print("Confusion matrix saved successfully!")
+print("\nBaseline experiment completed!")
