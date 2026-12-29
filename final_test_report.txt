@@ -1,0 +1,20 @@
+FABRICEYE FINAL TEST RESULTS
+============================
+Total test images: 469
+Test Accuracy: 92.75%
+
+                precision    recall  f1-score   support
+
+ Broken stitch       0.84      0.89      0.86        18
+   Needle mark       0.88      0.88      0.88        17
+Pinched fabric       1.00      0.94      0.97        17
+      Vertical       1.00      0.69      0.81        16
+   defect free       0.99      0.96      0.98       251
+          hole       0.82      0.86      0.84        43
+    horizontal       0.76      0.76      0.76        21
+         lines       0.86      0.96      0.91        25
+         stain       0.85      0.95      0.90        61
+
+      accuracy                           0.93       469
+     macro avg       0.89      0.88      0.88       469
+  weighted avg       0.93      0.93      0.93       469
