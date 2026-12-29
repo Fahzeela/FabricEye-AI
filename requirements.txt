@@ -23,3 +23,6 @@ threadpoolctl==3.8.0
 tifffile==2026.12.12
 tzdata==2026.6
 wheel==0.48.0
+fastapi==0.170.2
+uvicorn==0.58.0
+python-multipart==0.0.37
