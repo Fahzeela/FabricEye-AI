@@ -22,7 +22,7 @@ MODEL_PATH = PROJECT_DIR / "models" / "fabriceye_hog_svm.joblib"
 
 app = FastAPI(
     title="FabricEye API",
-    description="Fabric defect detection using a trained HOG + SVM model",
+    description="Fabric defect detection and inspection reporting",
     version="1.0"
 )
 
@@ -43,7 +43,6 @@ print("FabricEye model loaded successfully!")
 
 def extract_hog_features(image):
 
-    # Convert to grayscale and resize to training dimensions
     image = image.convert("L")
     image = image.resize((224, 224))
 
@@ -60,7 +59,7 @@ def extract_hog_features(image):
     return features.reshape(1, -1)
 
 
-# STEP 5: Health check endpoint
+# STEP 5: Home endpoint
 
 @app.get("/")
 def home():
@@ -71,6 +70,8 @@ def home():
     }
 
 
+# STEP 6: Health endpoint
+
 @app.get("/health")
 def health():
 
@@ -80,15 +81,16 @@ def health():
     }
 
 
-# STEP 6: Image upload and prediction endpoint
+# STEP 7: Image upload, prediction and inspection report
 
 @app.post("/predict")
 async def predict_image(file: UploadFile = File(...)):
 
-    # Check file extension
     allowed_extensions = {".jpg", ".jpeg", ".png"}
 
     file_extension = Path(file.filename or "").suffix.lower()
+
+    # Check file extension
 
     if file_extension not in allowed_extensions:
         raise HTTPException(
@@ -97,6 +99,9 @@ async def predict_image(file: UploadFile = File(...)):
         )
 
     try:
+
+        # Read uploaded image
+
         image_bytes = await file.read()
 
         if not image_bytes:
@@ -105,31 +110,69 @@ async def predict_image(file: UploadFile = File(...)):
                 detail="Uploaded image is empty"
             )
 
-        # Open uploaded image
+        # Open image
+
         image = Image.open(BytesIO(image_bytes))
 
-        # Extract features
+        # Extract image features
+
         features = extract_hog_features(image)
 
-        # Predict defect class
-        prediction = model.predict(features)[0]
+        # Predict defect category
 
-        # Determine inspection status
+        prediction = str(model.predict(features)[0])
+
+        # Generate inspection status and report
+
         if prediction == "defect free":
+
             status = "NO DEFECT"
+
+            inspection_report = {
+                "result": "PASS",
+                "defect_type": "none",
+                "explanation": (
+                    "The model predicted that no fabric defect is present."
+                ),
+                "recommendation": (
+                    "No defect was predicted. Continue with normal quality checks."
+                )
+            }
+
         else:
+
             status = "DEFECT DETECTED"
+
+            inspection_report = {
+                "result": "FAIL",
+                "defect_type": prediction,
+                "explanation": (
+                    f"The model detected a possible {prediction} defect."
+                ),
+                "recommendation": (
+                    "Review the fabric image and inspect the suspected defect."
+                )
+            }
+
+        # Return complete inspection report
 
         return {
             "filename": file.filename,
-            "predicted_class": str(prediction),
-            "inspection_status": status
+            "predicted_class": prediction,
+            "inspection_status": status,
+            "inspection_report": inspection_report
         }
 
     except UnidentifiedImageError:
         raise HTTPException(
             status_code=400,
             detail="Uploaded file is not a valid image"
+        )
+
+    except OSError:
+        raise HTTPException(
+            status_code=400,
+            detail="Unable to read the uploaded image"
         )
 
     finally:

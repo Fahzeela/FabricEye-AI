@@ -65,3 +65,26 @@ def test_predict_empty_file():
 
     assert response.status_code == 400
     assert response.json()["detail"] == "Uploaded image is empty"
+
+# Test 6: Inspection report is generated
+def test_inspection_report():
+    image = Image.new("RGB", (224, 224), color="white")
+
+    image_bytes = BytesIO()
+    image.save(image_bytes, format="JPEG")
+    image_bytes.seek(0)
+
+    response = client.post(
+        "/predict",
+        files={"file": ("test.jpg", image_bytes, "image/jpeg")}
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert "inspection_report" in data
+    assert data["inspection_report"]["result"] in ["PASS", "FAIL"]
+    assert "defect_type" in data["inspection_report"]
+    assert "explanation" in data["inspection_report"]
+    assert "recommendation" in data["inspection_report"]
