@@ -1,0 +1,67 @@
+
+from fastapi.testclient import TestClient
+from io import BytesIO
+from PIL import Image
+
+from src.api.main import app
+
+client = TestClient(app)
+
+
+# Test 1: Home endpoint
+def test_home():
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "running"
+
+
+# Test 2: Health endpoint
+def test_health():
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+    assert response.json()["model_loaded"] is True
+
+
+# Test 3: Valid image upload
+def test_predict_valid_image():
+    image = Image.new("RGB", (224, 224), color="white")
+
+    image_bytes = BytesIO()
+    image.save(image_bytes, format="JPEG")
+    image_bytes.seek(0)
+
+    response = client.post(
+        "/predict",
+        files={"file": ("test.jpg", image_bytes, "image/jpeg")}
+    )
+
+    assert response.status_code == 200
+    assert "predicted_class" in response.json()
+    assert "inspection_status" in response.json()
+
+
+# Test 4: Reject invalid file
+def test_predict_invalid_file():
+    response = client.post(
+        "/predict",
+        files={"file": ("test.txt", b"Hello World", "text/plain")}
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == (
+        "Only JPG, JPEG and PNG images are allowed"
+    )
+
+
+# Test 5: Reject empty image
+def test_predict_empty_file():
+    response = client.post(
+        "/predict",
+        files={"file": ("empty.jpg", b"", "image/jpeg")}
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Uploaded image is empty"
