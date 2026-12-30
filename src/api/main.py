@@ -49,7 +49,6 @@ def extract_hog_features(image):
 
     image = image.convert("RGB")
 
-    # Resize while preserving original proportions
     image = ImageOps.pad(
         image,
         IMAGE_SIZE,
@@ -99,19 +98,20 @@ def health():
 @app.post("/predict")
 async def predict_image(file: UploadFile = File(...)):
 
-    allowed_extensions = {".jpg", ".jpeg", ".png"}
-
-    file_extension = Path(file.filename or "").suffix.lower()
-
-    if file_extension not in allowed_extensions:
-        raise HTTPException(
-            status_code=400,
-            detail="Only JPG, JPEG and PNG images are allowed"
-        )
-
     try:
 
-        # Read at most 5 MB plus one byte
+        # Check allowed file extensions
+        allowed_extensions = {".jpg", ".jpeg", ".png"}
+
+        file_extension = Path(file.filename or "").suffix.lower()
+
+        if file_extension not in allowed_extensions:
+            raise HTTPException(
+                status_code=400,
+                detail="Only JPG, JPEG and PNG images are allowed"
+            )
+
+        # Read maximum 5 MB plus one byte
         image_bytes = await file.read(MAX_UPLOAD_SIZE + 1)
 
         # Check file size
@@ -128,14 +128,26 @@ async def predict_image(file: UploadFile = File(...)):
                 detail="Uploaded image is empty"
             )
 
-        # Open and fully decode image
-        image = Image.open(BytesIO(image_bytes))
-        image.load()
+        # Only image-processing steps are inside this try
+        try:
 
-        # Extract features
-        features = extract_hog_features(image)
+            # Open image
+            image = Image.open(BytesIO(image_bytes))
 
-        # Predict defect category
+            # Fully load image data
+            image.load()
+
+            # Extract HOG features
+            features = extract_hog_features(image)
+
+        except Exception as exc:
+
+            raise HTTPException(
+                status_code=400,
+                detail="Unable to process the uploaded image"
+            ) from exc
+
+        # Model prediction is outside image-processing try
         prediction = str(model.predict(features)[0])
 
         # Generate inspection report
@@ -176,14 +188,6 @@ async def predict_image(file: UploadFile = File(...)):
             "inspection_report": inspection_report
         }
 
-    except HTTPException:
-        raise
-
-    except Exception:
-        raise HTTPException(
-            status_code=400,
-            detail="Unable to process the uploaded image"
-        )
-
     finally:
+
         await file.close()

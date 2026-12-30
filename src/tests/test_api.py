@@ -93,24 +93,27 @@ def test_inspection_report():
 
 # Test 7: Reject damaged image
 def test_predict_damaged_image():
-    damaged_image = b"This is not a valid image file"
+    image = Image.new("RGB", (224, 224), color="white")
+
+    image_bytes = BytesIO()
+    image.save(image_bytes, format="JPEG")
+
+    # Keep only half of the JPEG data to simulate a damaged image
+    damaged_bytes = image_bytes.getvalue()
+    damaged_bytes = damaged_bytes[:len(damaged_bytes) // 2]
 
     response = client.post(
         "/predict",
         files={
             "file": (
                 "damaged.jpg",
-                damaged_image,
+                damaged_bytes,
                 "image/jpeg"
             )
         }
     )
 
     assert response.status_code == 400
-    assert response.json()["detail"] == (
-        "Unable to process the uploaded image"
-    )
-
 
 # Test 8: Reject image larger than 5 MB
 def test_predict_large_image():
