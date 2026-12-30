@@ -66,6 +66,7 @@ def test_predict_empty_file():
     assert response.status_code == 400
     assert response.json()["detail"] == "Uploaded image is empty"
 
+
 # Test 6: Inspection report is generated
 def test_inspection_report():
     image = Image.new("RGB", (224, 224), color="white")
@@ -88,3 +89,48 @@ def test_inspection_report():
     assert "defect_type" in data["inspection_report"]
     assert "explanation" in data["inspection_report"]
     assert "recommendation" in data["inspection_report"]
+
+
+# Test 7: Reject damaged image
+def test_predict_damaged_image():
+    image = Image.new("RGB", (224, 224), color="white")
+
+    image_bytes = BytesIO()
+    image.save(image_bytes, format="JPEG")
+
+    # Keep only half of the JPEG data to simulate a damaged image
+    damaged_bytes = image_bytes.getvalue()
+    damaged_bytes = damaged_bytes[:len(damaged_bytes) // 2]
+
+    response = client.post(
+        "/predict",
+        files={
+            "file": (
+                "damaged.jpg",
+                damaged_bytes,
+                "image/jpeg"
+            )
+        }
+    )
+
+    assert response.status_code == 400
+
+# Test 8: Reject image larger than 5 MB
+def test_predict_large_image():
+    large_image = b"A" * (5 * 1024 * 1024 + 1)
+
+    response = client.post(
+        "/predict",
+        files={
+            "file": (
+                "large.jpg",
+                large_image,
+                "image/jpeg"
+            )
+        }
+    )
+
+    assert response.status_code == 413
+    assert response.json()["detail"] == (
+        "Image size must not exceed 5 MB"
+    )
