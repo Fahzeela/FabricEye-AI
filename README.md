@@ -137,7 +137,7 @@ Source: Kaggle
 
 Download Fabric Defect Detection Dataset
 
-The dataset description states that it contains 3,077 images.
+The dataset description states that it contains 3,067 images.
 
 Download instructions
 
