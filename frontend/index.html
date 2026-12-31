@@ -1,0 +1,56 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FabricEye - Fabric Inspection</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+    <header>
+        <h1>FabricEye</h1>
+        <p>AI-Powered Fabric Quality Inspection</p>
+    </header>
+
+    <main>
+        <section class="upload-card">
+            <h2>Upload Fabric Image</h2>
+            <p>Select a JPG, JPEG or PNG image to inspect.</p>
+
+            <input
+                type="file"
+                id="imageInput"
+                accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+            >
+
+            <div id="previewContainer" hidden>
+                <h3>Image Preview</h3>
+                <img id="imagePreview" alt="Uploaded fabric preview">
+            </div>
+
+            <button id="inspectButton" disabled>
+                Inspect Fabric
+            </button>
+
+            <p id="message" role="status"></p>
+        </section>
+
+        <section id="resultCard" class="result-card" hidden>
+            <h2>Inspection Result</h2>
+            <h3 id="resultStatus"></h3>
+            <p><strong>Predicted defect:</strong> <span id="defectType"></span></p>
+            <p id="explanation"></p>
+            <p><strong>Recommendation:</strong></p>
+            <p id="recommendation"></p>
+        </section>
+    </main>
+
+    <footer>
+        <p>FabricEye AI Fabric Inspection System</p>
+    </footer>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>

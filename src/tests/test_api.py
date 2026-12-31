@@ -8,12 +8,13 @@ from src.api.main import app
 client = TestClient(app)
 
 
-# Test 1: Home endpoint
+# Test 1: Home endpoint - webpage opens
 def test_home():
     response = client.get("/")
 
     assert response.status_code == 200
-    assert response.json()["status"] == "running"
+    assert "text/html" in response.headers["content-type"]
+    assert "FabricEye" in response.text
 
 
 # Test 2: Health endpoint
@@ -98,7 +99,6 @@ def test_predict_damaged_image():
     image_bytes = BytesIO()
     image.save(image_bytes, format="JPEG")
 
-    # Keep only half of the JPEG data to simulate a damaged image
     damaged_bytes = image_bytes.getvalue()
     damaged_bytes = damaged_bytes[:len(damaged_bytes) // 2]
 
@@ -114,6 +114,7 @@ def test_predict_damaged_image():
     )
 
     assert response.status_code == 400
+
 
 # Test 8: Reject image larger than 5 MB
 def test_predict_large_image():

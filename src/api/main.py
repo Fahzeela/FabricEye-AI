@@ -9,6 +9,8 @@ from PIL import Image, ImageOps
 from skimage.feature import hog
 
 from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 
 # STEP 1: Project and model settings
@@ -16,6 +18,8 @@ from fastapi import FastAPI, UploadFile, File, HTTPException
 PROJECT_DIR = Path(__file__).resolve().parents[2]
 
 MODEL_PATH = PROJECT_DIR / "models" / "fabriceye_hog_svm.joblib"
+
+FRONTEND_DIR = PROJECT_DIR / "frontend"
 
 MAX_UPLOAD_SIZE = 5 * 1024 * 1024  # 5 MB
 
@@ -71,18 +75,24 @@ def extract_hog_features(image):
     return features.reshape(1, -1)
 
 
-# STEP 5: Home endpoint
+# STEP 5: Serve frontend files
+
+app.mount(
+    "/static",
+    StaticFiles(directory=FRONTEND_DIR),
+    name="static"
+)
+
+
+# STEP 6: Home endpoint - display FabricEye webpage
 
 @app.get("/")
 def home():
 
-    return {
-        "message": "Welcome to FabricEye API",
-        "status": "running"
-    }
+    return FileResponse(FRONTEND_DIR / "index.html")
 
 
-# STEP 6: Health endpoint
+# STEP 7: Health endpoint
 
 @app.get("/health")
 def health():
@@ -93,7 +103,7 @@ def health():
     }
 
 
-# STEP 7: Image prediction and inspection report
+# STEP 8: Image prediction and inspection report
 
 @app.post("/predict")
 async def predict_image(file: UploadFile = File(...)):
